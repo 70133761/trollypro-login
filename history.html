@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Booking History - TrollyPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .history-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .glass-header { background: rgba(248, 250, 252, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(226, 232, 240, 0.8); }
+        
+        /* Selection Mode Styles */
+        .checkbox-container { width: 0; opacity: 0; overflow: hidden; transition: all 0.3s ease; }
+        .managing .checkbox-container { width: 40px; opacity: 1; }
+        .managing .history-card { transform: translateX(5px); }
+
+        /* Custom Checkbox */
+        input[type="checkbox"] {
+            width: 20px; height: 20px; border-radius: 6px;
+            accent-color: #4f46e5; cursor: pointer;
+        }
+    </style>
+</head>
+<body class="pb-24">
+
+    <div class="sticky top-0 z-50 glass-header px-5 py-4">
+        <div class="max-w-2xl mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <button onclick="window.location.href='dashboard.html'" class="w-10 h-10 bg-white rounded-2xl shadow-sm flex items-center justify-center text-slate-600 active:scale-90 transition-all">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <h1 class="text-xl font-extrabold text-slate-800">History</h1>
+            </div>
+            <button id="manageBtn" onclick="toggleManageMode()" class="text-xs font-black text-indigo-600 bg-indigo-50 px-5 py-2.5 rounded-full active:scale-95 transition-all">
+                Manage
+            </button>
+        </div>
+    </div>
+
+    <div class="max-w-2xl mx-auto px-5 mt-6">
+        <div class="flex justify-between items-center mb-6">
+            <p id="totalCount" class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Syncing with Cloud...</p>
+            <button id="deleteSelectedBtn" onclick="deleteSelectedRecords()" class="hidden bg-red-50 text-red-600 text-[10px] font-black px-4 py-2 rounded-full border border-red-100 flex items-center gap-2">
+                <i class="fa-solid fa-trash-can"></i> DELETE SELECTED (<span id="selectCount">0</span>)
+            </button>
+        </div>
+
+        <div id="historyList" class="space-y-4">
+            </div>
+
+        <div id="emptyHistory" class="hidden flex flex-col items-center justify-center py-20 text-center">
+            <div class="w-24 h-24 bg-slate-100 rounded-full flex items-center justify-center mb-4">
+                <i class="fa-solid fa-clock-rotate-left text-4xl text-slate-300"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800">No activity yet</h3>
+            <p class="text-sm text-slate-400 max-w-[200px] mx-auto">Your completed bookings will appear here.</p>
+        </div>
+    </div>
+
+    <div id="manageFooter" class="fixed bottom-6 left-5 right-5 z-[60] hidden">
+        <div class="max-w-md mx-auto bg-slate-900 text-white p-4 rounded-[28px] shadow-2xl flex justify-between items-center border border-white/10">
+            <div class="pl-2">
+                <p class="text-xs font-bold">Manage History</p>
+                <p class="text-[9px] opacity-60">Select items to remove</p>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="toggleManageMode()" class="px-4 py-2 text-xs font-bold hover:opacity-70">Cancel</button>
+                <button onclick="clearAllHistory()" class="bg-red-600 px-5 py-2.5 rounded-2xl text-xs font-black shadow-lg shadow-red-900/20">Clear All</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, query, where, onSnapshot, doc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                fetchRealtimeHistory(user.uid);
+            } else {
+                window.location.href = 'login.html';
+            }
+        });
+
+        function fetchRealtimeHistory(uid) {
+            const q = query(collection(db, "bookings"), where("userId", "==", uid));
+            
+            onSnapshot(q, (snapshot) => {
+                const list = document.getElementById('historyList');
+                const empty = document.getElementById('emptyHistory');
+                const total = document.getElementById('totalCount');
+                
+                if(snapshot.empty) {
+                    list.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    total.innerText = "0 RECORDS FOUND";
+                    return;
+                }
+
+                empty.classList.add('hidden');
+                total.innerText = `${snapshot.size} BOOKINGS RECORDED`;
+                list.innerHTML = '';
+
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    const id = docSnap.id;
+                    const statusColor = data.status === 'Cancelled' ? 'text-red-500' : 'text-emerald-500';
+                    
+                    list.innerHTML += `
+                        <div class="history-card bg-white p-5 rounded-[30px] shadow-sm border border-slate-100 flex items-center gap-4">
+                            <div class="checkbox-container">
+                                <input type="checkbox" value="${id}" class="item-checkbox">
+                            </div>
+                            <div class="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-indigo-500 shrink-0">
+                                <i class="fa-solid fa-truck-ramp-box"></i>
+                            </div>
+                            <div class="flex-grow min-w-0">
+                                <div class="flex justify-between items-center mb-1">
+                                    <span class="text-[9px] font-black ${statusColor} uppercase tracking-tighter">${data.status || 'Completed'}</span>
+                                    <span class="text-xs font-black text-slate-800">Rs. ${data.totalFare || data.fare}</span>
+                                </div>
+                                <h3 class="font-bold text-slate-800 text-sm truncate">${data.pickupLocation || data.pickup}</h3>
+                                <p class="text-[10px] text-slate-400 font-medium">To: ${data.dropoffLocation || data.dropoff}</p>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Re-bind events to new checkboxes
+                document.querySelectorAll('.item-checkbox').forEach(cb => {
+                    cb.addEventListener('change', updateSelectionUI);
+                });
+            });
+        }
+
+        // --- DELETION LOGIC ---
+        window.deleteSelectedRecords = async function() {
+            const selected = document.querySelectorAll('.item-checkbox:checked');
+            if (confirm(`Delete ${selected.length} records permanently?`)) {
+                try {
+                    for (let cb of selected) {
+                        await deleteDoc(doc(db, "bookings", cb.value));
+                    }
+                    toggleManageMode();
+                } catch (e) { alert("Error deleting!"); }
+            }
+        }
+
+        window.clearAllHistory = async function() {
+            const all = document.querySelectorAll('.item-checkbox');
+            if (confirm("Clear your entire history? This cannot be undone.")) {
+                try {
+                    for (let cb of all) {
+                        await deleteDoc(doc(db, "bookings", cb.value));
+                    }
+                    toggleManageMode();
+                } catch (e) { alert("Error clearing history!"); }
+            }
+        }
+    </script>
+
+    <script>
+        let isManageMode = false;
+
+        function toggleManageMode() {
+            isManageMode = !isManageMode;
+            const list = document.getElementById('historyList');
+            const footer = document.getElementById('manageFooter');
+            const btn = document.getElementById('manageBtn');
+
+            if(isManageMode) {
+                list.classList.add('managing');
+                footer.classList.remove('hidden');
+                btn.innerText = "Done";
+                btn.classList.replace('text-indigo-600', 'text-slate-500');
+            } else {
+                list.classList.remove('managing');
+                footer.classList.add('hidden');
+                btn.innerText = "Manage";
+                btn.classList.replace('text-slate-500', 'text-indigo-600');
+                resetCheckboxes();
+            }
+        }
+
+        function updateSelectionUI() {
+            const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+            const delBtn = document.getElementById('deleteSelectedBtn');
+            const countLabel = document.getElementById('selectCount');
+            
+            if(checkedCount > 0) {
+                delBtn.classList.remove('hidden');
+                countLabel.innerText = checkedCount;
+            } else {
+                delBtn.classList.add('hidden');
+            }
+        }
+
+        function resetCheckboxes() {
+            document.querySelectorAll('.item-checkbox').forEach(c => c.checked = false);
+            document.getElementById('deleteSelectedBtn').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

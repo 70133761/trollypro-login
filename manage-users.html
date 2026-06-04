@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrollyPro Admin - Manage Users</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #0f172a; }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex flex-col">
+
+    <header class="bg-[#1e293b] border-b border-gray-800 px-6 py-4 flex justify-between items-center shadow-lg">
+        <div class="flex items-center space-x-3">
+            <div class="bg-amber-500 p-2 rounded-xl text-slate-900">
+                <i class="fa-solid fa-users-gear text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-xl font-bold tracking-wide">TrollyPro Control Center</h1>
+                <p class="text-xs text-gray-400">Administrative User Management Matrix</p>
+            </div>
+        </div>
+        <button onclick="goToDashboard()" class="bg-gray-700 hover:bg-gray-600 px-4 py-2 rounded-xl text-sm font-medium transition flex items-center space-x-2 cursor-pointer">
+            <i class="fa-solid fa-arrow-left text-xs"></i> <span>Back to Dashboard</span>
+        </button>
+    </header>
+
+    <main class="flex-1 p-6 max-w-6xl w-full mx-auto space-y-6">
+        
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-[#1e293b] p-4 rounded-2xl border border-gray-800">
+            <div class="flex bg-[#0f172a] p-1.5 rounded-xl border border-gray-800 space-x-1 w-full md:w-auto">
+                <button id="filter-all" onclick="filterUsers('all')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition cursor-pointer">
+                    All Users
+                </button>
+                <button id="filter-customer" onclick="filterUsers('customer')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                    Customers
+                </button>
+                <button id="filter-driver" onclick="filterUsers('driver')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                    Drivers
+                </button>
+                <button id="filter-admin" onclick="filterUsers('admin')" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white transition cursor-pointer">
+                    Admins
+                </button>
+            </div>
+            
+            <div class="text-sm text-gray-400 font-medium">
+                Active System Connections: <span id="user-count" class="text-amber-500 font-bold">0 Loaded</span>
+            </div>
+        </div>
+
+        <div class="bg-[#1e293b] rounded-2xl border border-gray-800 overflow-hidden shadow-2xl">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-[#0f172a] text-gray-400 uppercase text-[10px] tracking-wider border-b border-gray-800">
+                            <th class="py-4 px-6 font-bold">User Identity</th>
+                            <th class="py-4 px-6 font-bold">Email Address</th>
+                            <th class="py-4 px-6 font-bold">System Role Badge</th>
+                            <th class="py-4 px-6 font-bold text-center">Modify Level</th>
+                            <th class="py-4 px-6 font-bold text-center">Security Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body" class="divide-y divide-gray-800 text-sm">
+                        <tr>
+                            <td colspan="5" class="py-10 text-center text-gray-500">
+                                <i class="fa-solid fa-circle-notch animate-spin text-2xl text-amber-500 mb-3 block mx-auto"></i>
+                                Mapping global infrastructure records...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, collection, doc, onSnapshot, updateDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Firebase Config Matrix
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let allUsersData = []; 
+        let currentFilter = 'all';
+
+        // --- GATEKEEPER: SECURITY MONITOR ---
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                alert("Access Denied! Please login first.");
+                window.location.href = window.location.origin + "/login.html";
+            }
+        });
+
+        // Navigation Redirect Helper
+        window.goToDashboard = () => {
+            window.location.href = window.location.origin + "/index.html";
+        };
+
+        // --- REAL-TIME DATA STREAM SYNCHRONIZATION ---
+        const usersCollectionRef = collection(db, "users");
+        onSnapshot(usersCollectionRef, (querySnapshot) => {
+            allUsersData = [];
+            querySnapshot.forEach((doc) => {
+                allUsersData.push({ id: doc.id, ...doc.data() });
+            });
+            renderUsersTable();
+        }, (error) => {
+            console.error("Firestore sync interrupt:", error);
+        });
+
+        // --- DOM RENDER ENGINE ---
+        window.renderUsersTable = () => {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+
+            const filteredUsers = allUsersData.filter(user => {
+                if (currentFilter === 'all') return true;
+                const userRole = user.role ? user.role.toLowerCase() : 'customer';
+                return userRole === currentFilter;
+            });
+
+            document.getElementById('user-count').innerText = `${filteredUsers.length} Profiles`;
+
+            if (filteredUsers.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-500 font-medium">No records matched this criteria.</td></tr>`;
+                return;
+            }
+
+            filteredUsers.forEach(user => {
+                const currentRole = user.role ? user.role.toLowerCase() : 'customer';
+                
+                let badgeColor = "bg-blue-500/10 text-blue-400 border border-blue-500/20";
+                if (currentRole === 'admin') badgeColor = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                if (currentRole === 'driver') badgeColor = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20";
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-gray-800/40 transition duration-150";
+                row.innerHTML = `
+                    <td class="py-4 px-6 font-semibold text-white flex items-center space-x-3">
+                        <div class="w-8 h-8 rounded-full bg-gray-700 flex items-center justify-center text-xs font-bold uppercase text-gray-300">
+                            ${(user.fullName || user.email || 'U').charAt(0)}
+                        </div>
+                        <span>${user.fullName || 'No Name'}</span>
+                    </td>
+                    <td class="py-4 px-6 text-gray-400 font-medium">${user.email || 'N/A'}</td>
+                    <td class="py-4 px-6">
+                        <span class="px-2.5 py-1 rounded-md text-xs font-bold uppercase tracking-wider ${badgeColor}">
+                            ${currentRole}
+                        </span>
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <select onchange="updateUserRole('${user.id}', this.value)" class="bg-[#0f172a] border border-gray-700 rounded-lg text-xs px-2.5 py-1.5 text-white font-semibold outline-none focus:border-amber-500 transition cursor-pointer">
+                            <option value="customer" ${currentRole === 'customer' ? 'selected' : ''}>Customer</option>
+                            <option value="driver" ${currentRole === 'driver' ? 'selected' : ''}>Driver</option>
+                            <option value="admin" ${currentRole === 'admin' ? 'selected' : ''}>Admin</option>
+                        </select>
+                    </td>
+                    <td class="py-4 px-6 text-center">
+                        <button onclick="terminateUserProfile('${user.id}')" class="text-gray-500 hover:text-red-400 p-2 rounded-lg hover:bg-red-500/10 transition cursor-pointer" title="Delete Profile">
+                            <i class="fa-solid fa-trash-can text-sm"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        };
+
+        // --- INTERACTION HANDLERS ---
+        window.filterUsers = (role) => {
+            currentFilter = role;
+            
+            ['all', 'customer', 'driver', 'admin'].forEach(item => {
+                const btn = document.getElementById(`filter-${item}`);
+                if (item === role) {
+                    btn.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-amber-500 text-slate-900 transition cursor-pointer";
+                } else {
+                    btn.className = "px-4 py-2 rounded-lg text-sm font-semibold text-gray-400 hover:text-white transition cursor-pointer";
+                }
+            });
+            renderUsersTable();
+        };
+
+        window.updateUserRole = async (userId, newRole) => {
+            try {
+                const userDocRef = doc(db, "users", userId);
+                await updateDoc(userDocRef, { role: newRole });
+            } catch (error) {
+                alert("Database Update Error: " + error.message);
+            }
+        };
+
+        window.terminateUserProfile = async (userId) => {
+            if (confirm("Are you sure you want to permanently delete this user profile?")) {
+                try {
+                    await deleteDoc(doc(db, "users", userId));
+                } catch (error) {
+                    alert("Delete Action Error: " + error.message);
+                }
+            }
+        };
+    </script>
+</body>
+</html>

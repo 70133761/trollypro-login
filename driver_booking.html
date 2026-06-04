@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trolley Pro - Driver Bookings</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .tab-btn { transition: all 0.3s ease; border-bottom: 3px solid transparent; }
+        .tab-btn.active { color: #1e2b5b; border-bottom: 3px solid #1e2b5b; font-weight: 900; }
+        .booking-card { border-radius: 2rem; transition: transform 0.2s; cursor: pointer; }
+        .booking-card:hover { border-color: #1e2b5b; }
+        .dot-upcoming { background: #4f46e5; }
+        .dot-completed { background: #10b981; }
+    </style>
+</head>
+<body class="pb-32">
+
+    <header class="bg-white sticky top-0 z-50 shadow-sm">
+        <div class="p-6 pb-2 text-center">
+            <h1 class="text-xl font-black text-slate-800 tracking-tight">Booking List</h1>
+        </div>
+        
+        <div class="flex justify-around border-b border-slate-100">
+            <button id="upcomingTab" onclick="switchTab('upcoming')" class="tab-btn active py-4 text-xs uppercase tracking-widest text-slate-400">
+                Upcoming
+            </button>
+            <button id="completedTab" onclick="switchTab('completed')" class="tab-btn py-4 text-xs uppercase tracking-widest text-slate-400">
+                Completed
+            </button>
+        </div>
+    </header>
+
+    <main class="p-6">
+        <div id="bookingsContainer" class="space-y-4">
+            <div class="text-center py-20 text-slate-300">
+                <i class="fa-solid fa-spinner animate-spin text-3xl mb-4"></i>
+                <p class="text-[10px] font-bold uppercase">Loading Bookings...</p>
+            </div>
+        </div>
+    </main>
+
+    <nav class="fixed bottom-6 left-6 right-6 bg-[#1e2b5b] rounded-[2.5rem] p-4 flex justify-around items-center shadow-2xl z-50">
+        <a href="driver_dashboard.html" class="text-white/40 text-xl"><i class="fa-solid fa-house"></i></a>
+        <a href="driver_booking.html" class="text-white text-xl"><i class="fa-solid fa-clock-rotate-left"></i></a>
+        <a href="driver_earnings.html" class="text-white/40 text-xl"><i class="fa-solid fa-wallet"></i></a>
+        <a href="driver_profile.html" class="text-white/40 text-xl"><i class="fa-solid fa-user-gear"></i></a>
+    </nav>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, query, where, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentTab = 'upcoming';
+
+        window.switchTab = (tab) => {
+            currentTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tab + 'Tab').classList.add('active');
+            renderBookings();
+        };
+
+        function renderBookings() {
+            onAuthStateChanged(auth, (user) => {
+                if (!user) return;
+
+                const q = currentTab === 'upcoming' 
+                    ? query(collection(db, "bookings"), where("status", "==", "pending"))
+                    : query(collection(db, "bookings"), where("driver_id", "==", user.uid), where("status", "==", "completed"));
+
+                onSnapshot(q, (snapshot) => {
+                    const container = document.getElementById('bookingsContainer');
+                    container.innerHTML = "";
+
+                    if (snapshot.empty) {
+                        container.innerHTML = `<div class="text-center py-20 text-slate-400 font-bold text-xs uppercase">No ${currentTab} orders</div>`;
+                        return;
+                    }
+
+                    snapshot.forEach((tripDoc) => {
+                        const trip = tripDoc.data();
+                        const id = tripDoc.id;
+                        const isUpcoming = currentTab === 'upcoming';
+
+                        // YAHAN MAINE DETAIL PAGE KA LINK LAGAYA HAI
+                        container.innerHTML += `
+                            <div class="booking-card bg-white p-6 shadow-sm border border-slate-100" onclick="window.location.href='booking_detail.html?id=${id}'">
+                                <div class="flex justify-between items-center mb-4">
+                                    <div class="flex items-center gap-2">
+                                        <span class="w-2 h-2 rounded-full ${isUpcoming ? 'dot-upcoming' : 'dot-completed'}"></span>
+                                        <span class="text-[9px] font-black text-slate-400 uppercase">Order #${id.substring(0,6)}</span>
+                                    </div>
+                                    <p class="text-lg font-black text-slate-800">Rs. ${trip.fare}</p>
+                                </div>
+                                
+                                <div class="space-y-3">
+                                    <div class="flex gap-3">
+                                        <i class="fa-solid fa-circle text-indigo-600 text-[8px] mt-1"></i>
+                                        <p class="text-[11px] font-bold text-slate-600 truncate">${trip.pickup}</p>
+                                    </div>
+                                    <div class="flex gap-3">
+                                        <i class="fa-solid fa-location-dot text-red-500 text-[8px] mt-1"></i>
+                                        <p class="text-[11px] font-bold text-slate-600 truncate">${trip.dropoff}</p>
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-4 pt-4 border-t border-slate-50 flex justify-between items-center">
+                                    <p class="text-[9px] font-black text-slate-400 uppercase">View Details</p>
+                                    <i class="fa-solid fa-chevron-right text-slate-300 text-[10px]"></i>
+                                </div>
+                            </div>
+                        `;
+                    });
+                });
+            });
+        }
+
+        renderBookings();
+    </script>
+</body>
+</html>

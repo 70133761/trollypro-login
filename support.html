@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Support & Safety - TrollyPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; font-family: 'Plus Jakarta Sans', sans-serif; }
+        .support-card { transition: all 0.3s ease; }
+        .sos-btn { animation: pulse-red 2s infinite; }
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .loading-spinner { border-top-color: transparent; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-5 pb-20">
+
+    <div class="max-w-2xl mx-auto">
+        <div class="flex items-center gap-4 mb-8">
+            <button onclick="window.location.href='dashboard.html'" class="w-12 h-12 bg-white rounded-2xl shadow-sm flex items-center justify-center text-slate-600 active:scale-90 transition-all">
+                <i class="fa-solid fa-arrow-left"></i>
+            </button>
+            <div>
+                <h1 class="text-2xl font-black text-slate-800">Support & Safety</h1>
+                <p class="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Verification System Active</p>
+            </div>
+        </div>
+
+        <div class="bg-amber-50 border-l-4 border-amber-500 p-4 rounded-r-2xl mb-8">
+            <div class="flex items-center gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                <p class="text-[10px] font-black text-amber-800 uppercase leading-tight">
+                    Warning: Fake reports are tracked by IP & Device ID. Illegal reporting results in immediate police case.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-red-50 border border-red-100 rounded-[35px] p-6 mb-8">
+            <div class="flex items-center gap-3 mb-4">
+                <div class="w-10 h-10 bg-red-500 rounded-full flex items-center justify-center text-white">
+                    <i class="fa-solid fa-shield-heart animate-bounce"></i>
+                </div>
+                <h2 class="font-black text-red-600 uppercase text-sm tracking-tight">Emergency Helpline (Pakistan)</h2>
+            </div>
+            
+            <div class="grid grid-cols-2 gap-3">
+                <a href="tel:15" class="bg-red-600 text-white p-4 rounded-2xl flex flex-col items-center gap-2 sos-btn">
+                    <i class="fa-solid fa-phone-flip text-xl"></i>
+                    <span class="font-black text-xs uppercase">Call Police (15)</span>
+                </a>
+                <button onclick="shareEmergencyInfo()" class="bg-white border-2 border-red-600 text-red-600 p-4 rounded-2xl flex flex-col items-center gap-2 active:scale-95 transition-all">
+                    <i class="fa-solid fa-location-dot text-xl"></i>
+                    <span class="font-black text-xs uppercase">Send Tracking</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-8">
+            <a href="https://wa.me/923001234567" class="support-card bg-emerald-500 p-6 rounded-[30px] text-white shadow-lg shadow-emerald-100 block">
+                <i class="fa-brands fa-whatsapp text-3xl mb-4"></i>
+                <h3 class="font-black text-lg">WhatsApp</h3>
+                <p class="text-[10px] opacity-80 uppercase font-bold">Chat Live</p>
+            </a>
+            <a href="tel:+923001234567" class="support-card bg-indigo-600 p-6 rounded-[30px] text-white shadow-lg shadow-indigo-100 block">
+                <i class="fa-solid fa-headset text-3xl mb-4"></i>
+                <h3 class="font-black text-lg">Help Desk</h3>
+                <p class="text-[10px] opacity-80 uppercase font-bold">Call Support</p>
+            </a>
+        </div>
+
+        <div class="bg-white p-8 rounded-[40px] shadow-sm border border-slate-100">
+            <h2 class="text-xl font-black text-slate-800 mb-6">Open a Support Case</h2>
+            
+            <form id="supportForm" class="space-y-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-2 block">Issue Category</label>
+                    <select id="category" class="w-full bg-slate-50 border-none rounded-2xl p-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500">
+                        <option value="Booking">Booking Problem</option>
+                        <option value="Payment">Payment/Refund Issue</option>
+                        <option value="Security">Security Threat (Police Contact)</option>
+                        <option value="Theft">Report Theft/Scam</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-2 block">Order ID (Verified Required)</label>
+                    <input type="text" id="orderId" placeholder="TP-123456" class="w-full bg-slate-50 border-none rounded-2xl p-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2 mb-2 block">Your Message</label>
+                    <textarea id="message" rows="3" placeholder="Describe the incident accurately..." class="w-full bg-slate-50 border-none rounded-2xl p-4 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-indigo-500"></textarea>
+                </div>
+
+                <button type="button" id="submitBtn" onclick="submitVerifiedCase()" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl text-lg active:scale-95 transition-all flex items-center justify-center gap-3">
+                    <span id="btnText">Verify & Submit Case</span>
+                    <div id="btnLoader" class="hidden w-5 h-5 border-2 border-white rounded-full loading-spinner"></div>
+                </button>
+            </form>
+        </div>
+
+        <div id="successMsg" class="hidden mt-6 p-5 bg-emerald-500 text-white rounded-3xl text-center font-black uppercase text-xs">
+            <i class="fa-solid fa-check-double mb-1 block text-xl"></i> Case Submitted Successfully!
+        </div>
+        <div id="deniedMsg" class="hidden mt-6 p-5 bg-red-600 text-white rounded-3xl text-center font-black uppercase text-xs">
+            <i class="fa-solid fa-ban mb-1 block text-xl"></i> Access Denied: Fake Info Detected!
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp, getDoc, doc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        window.submitVerifiedCase = async () => {
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const btnLoader = document.getElementById('btnLoader');
+            const category = document.getElementById('category').value;
+            const orderId = document.getElementById('orderId').value.trim();
+            const message = document.getElementById('message').value.trim();
+
+            if(!orderId || !message) { alert("Incomplete Info!"); return; }
+
+            // UI Loading state
+            btn.disabled = true;
+            btnText.innerText = "Verifying...";
+            btnLoader.classList.remove('hidden');
+
+            try {
+                // SAKHT CHECK: Security categories ke liye Order ID check kerna
+                if(category === "Security" || category === "Theft") {
+                    const orderRef = doc(db, "bookings", orderId);
+                    const orderSnap = await getDoc(orderRef);
+
+                    if (!orderSnap.exists()) {
+                        // FAKE REPORT LOGIC
+                        await addDoc(collection(db, "fake_reports"), {
+                            userId: auth.currentUser ? auth.currentUser.uid : "Stranger",
+                            attemptedOrderId: orderId,
+                            message: message,
+                            timestamp: serverTimestamp()
+                        });
+                        
+                        document.getElementById('deniedMsg').classList.remove('hidden');
+                        setTimeout(() => location.reload(), 4000);
+                        return;
+                    }
+                }
+
+                // SUBMIT REAL CASE
+                await addDoc(collection(db, "support_cases"), {
+                    userId: auth.currentUser ? auth.currentUser.uid : "Guest",
+                    category: category,
+                    orderId: orderId,
+                    message: message,
+                    timestamp: serverTimestamp(),
+                    verified: true
+                });
+
+                document.getElementById('supportForm').classList.add('hidden');
+                document.getElementById('successMsg').classList.remove('hidden');
+                setTimeout(() => window.location.href = 'dashboard.html', 2500);
+
+            } catch (e) {
+                alert("Verification Error: " + e.message);
+                btn.disabled = false;
+                btnText.innerText = "Verify & Submit Case";
+                btnLoader.classList.add('hidden');
+            }
+        };
+
+        window.shareEmergencyInfo = () => {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    const link = `https://www.google.com/maps?q=${pos.coords.latitude},${pos.coords.longitude}`;
+                    const text = `🚨 TROLLYPRO EMERGENCY SOS\nLocation: ${link}\nOrder: ${document.getElementById('orderId').value || 'Unspecified'}`;
+                    window.open(`https://wa.me/923001234567?text=${encodeURIComponent(text)}`);
+                }, () => alert("GPS Required for SOS!"));
+            }
+        };
+    </script>
+</body>
+</html>

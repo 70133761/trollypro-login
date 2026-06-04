@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Checkout - TrollyPro Live</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f3f4f6; font-family: 'Inter', sans-serif; }
+        .checkout-container { max-width: 450px; margin: 20px auto; background: white; border-radius: 30px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.05); }
+        .blue-header { background: #2563eb; color: white; padding: 40px 30px; border-radius: 0 0 30px 30px; }
+        .payment-option { border: 2px solid #e5e7eb; transition: all 0.2s; cursor: pointer; }
+        .payment-option.active { border-color: #2563eb; background-color: #eff6ff; }
+        .mode-card { border: 2px solid #e5e7eb; border-radius: 20px; padding: 15px; cursor: pointer; position: relative; }
+        .mode-card.active { border-color: #2563eb; background-color: #f8fafc; }
+        .check-icon { display: none; color: #2563eb; position: absolute; right: 20px; top: 25px; }
+        .mode-card.active .check-icon { display: block; }
+        
+        /* Loading Spinner */
+        .loader { display: none; border: 3px solid #f3f3f3; border-top: 3px solid #ffffff; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="checkout-container">
+        <div class="blue-header relative">
+            <span class="bg-blue-400 bg-opacity-30 text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-widest">Secure Checkout</span>
+            <i class="fa-solid fa-shield-halved absolute right-8 top-10 opacity-80"></i>
+            <h1 class="text-3xl font-black mt-4">Finalize Booking</h1>
+            <p id="liveVehicle" class="text-xs font-bold opacity-80 mt-1 uppercase tracking-tighter italic">VEHICLE: --</p>
+        </div>
+
+        <div class="p-6">
+            <div class="grid grid-cols-2 gap-4 mb-8">
+                <div class="bg-blue-50 p-5 rounded-2xl border border-blue-100">
+                    <p class="text-[10px] font-black text-blue-600 uppercase mb-1">Advance (30%)</p>
+                    <p id="advanceDisplay" class="text-2xl font-black text-blue-900 tracking-tighter">Rs. --</p>
+                </div>
+                <div class="bg-gray-50 p-5 rounded-2xl border border-gray-100">
+                    <p class="text-[10px] font-black text-gray-500 uppercase mb-1">Remaining (70%)</p>
+                    <p id="remainingDisplay" class="text-2xl font-black text-gray-800 tracking-tighter">Rs. --</p>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Pay Advance Via</p>
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="payment-option p-4 rounded-2xl text-center active" onclick="selectPayment(this, 'Easypaisa')">
+                        <i class="fa-solid fa-mobile-screen text-emerald-500 text-xl mb-2"></i>
+                        <p class="text-[9px] font-black">EASYPAISA</p>
+                    </div>
+                    <div class="payment-option p-4 rounded-2xl text-center" onclick="selectPayment(this, 'JazzCash')">
+                        <i class="fa-solid fa-wallet text-red-500 text-xl mb-2"></i>
+                        <p class="text-[9px] font-black">JAZZCASH</p>
+                    </div>
+                    <div class="payment-option p-4 rounded-2xl text-center" onclick="selectPayment(this, 'Bank')">
+                        <i class="fa-solid fa-building-columns text-blue-700 text-xl mb-2"></i>
+                        <p class="text-[9px] font-black">BANK</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-4">Remaining Payment Mode</p>
+                <div class="space-y-3">
+                    <div class="mode-card active flex items-center gap-4" onclick="selectMode(this)">
+                        <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center font-black text-orange-600">Rs</div>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold text-gray-800">Cash on Delivery</p>
+                            <p class="text-[10px] text-gray-400">Pay remaining to driver at drop-off</p>
+                        </div>
+                        <i class="fa-solid fa-circle-check check-icon"></i>
+                    </div>
+                    <div class="mode-card flex items-center gap-4" onclick="selectMode(this)">
+                        <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center text-indigo-600">
+                            <i class="fa-solid fa-bolt"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-bold text-gray-800">Pay Full Amount Now</p>
+                            <p class="text-[10px] text-gray-400">No cash needed at destination</p>
+                        </div>
+                        <i class="fa-solid fa-circle-check check-icon"></i>
+                    </div>
+                </div>
+            </div>
+
+            <button id="confirmBtn" onclick="processFinalBooking()" class="w-full bg-slate-900 text-white font-black py-5 rounded-2xl shadow-2xl active:scale-95 transition-all text-lg flex items-center justify-center gap-3">
+                <span id="btnText">Confirm Booking</span>
+                <div id="btnLoader" class="loader"></div>
+            </button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        let selectedAdvanceMethod = "Easypaisa";
+
+        window.onload = function() {
+            const rawData = localStorage.getItem('final_booking');
+            if (rawData) {
+                const booking = JSON.parse(rawData);
+                document.getElementById('liveVehicle').innerText = "VEHICLE: " + booking.vehicle;
+                let totalAmount = parseInt(booking.fare.replace(/[^0-9]/g, ''));
+                if (!isNaN(totalAmount)) {
+                    let advance = Math.round(totalAmount * 0.3);
+                    let remaining = totalAmount - advance;
+                    document.getElementById('advanceDisplay').innerText = "Rs. " + advance.toLocaleString();
+                    document.getElementById('remainingDisplay').innerText = "Rs. " + remaining.toLocaleString();
+                    
+                    // Save calculated amounts back to object
+                    booking.advanceAmount = advance;
+                    booking.remainingAmount = remaining;
+                    localStorage.setItem('final_booking', JSON.stringify(booking));
+                }
+            } else {
+                window.location.href = 'vehicle_selection.html';
+            }
+        };
+
+        window.selectPayment = function(el, method) {
+            document.querySelectorAll('.payment-option').forEach(opt => opt.classList.remove('active'));
+            el.classList.add('active');
+            selectedAdvanceMethod = method;
+        }
+
+        window.selectMode = function(el) {
+            document.querySelectorAll('.mode-card').forEach(opt => opt.classList.remove('active'));
+            el.classList.add('active');
+        }
+
+        window.processFinalBooking = async function() {
+            const currentData = JSON.parse(localStorage.getItem('final_booking'));
+            if (!currentData) return;
+
+            const btn = document.getElementById('confirmBtn');
+            const loader = document.getElementById('btnLoader');
+            const btnText = document.getElementById('btnText');
+
+            // Show Loading
+            btn.disabled = true;
+            btnText.innerText = "Securing Booking...";
+            loader.style.display = "block";
+
+            // Fetch final modes
+            const activeModeEl = document.querySelector('.mode-card.active p.font-bold');
+            const finalRemainingMode = activeModeEl ? activeModeEl.innerText : "Cash on Delivery";
+            
+            // Prepare Data for Firebase
+            const finalSubmission = {
+                ...currentData,
+                advanceMethod: selectedAdvanceMethod,
+                remainingPaymentMode: finalRemainingMode,
+                bookingStatus: "Payment Pending",
+                timestamp: serverTimestamp()
+            };
+
+            try {
+                // Real-time update to Firebase
+                const docRef = await addDoc(collection(db, "bookings"), finalSubmission);
+                console.log("Booking Saved with ID: ", docRef.id);
+
+                // Update LocalStorage with Firebase ID
+                finalSubmission.bookingId = docRef.id;
+                localStorage.setItem('final_booking', JSON.stringify(finalSubmission));
+
+                // Move to Driver Selection
+                window.location.href = 'driver_selection.html'; 
+            } catch (error) {
+                console.error("Firebase Error: ", error);
+                alert("Connection failed. Please check your internet.");
+                btn.disabled = false;
+                btnText.innerText = "Confirm Booking";
+                loader.style.display = "none";
+            }
+        }
+    </script>
+</body>
+</html>

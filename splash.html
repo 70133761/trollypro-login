@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trolley Pro - Splash</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@700;900&display=swap" rel="stylesheet">
+</head>
+<body class="bg-white h-screen flex flex-col items-center justify-center p-6">
+
+    <div class="flex flex-col items-center max-w-xs w-full text-center">
+        
+        <div class="mb-12">
+            <h1 class="text-[#1e293b] text-4xl font-[900] tracking-tight leading-tight uppercase">
+                TROLLEY<br>PRO
+            </h1>
+        </div>
+
+        <div class="mb-16 w-full flex justify-center">
+            <svg viewBox="0 0 200 200" class="w-56 h-56" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="65" cy="165" r="12" fill="#1e2b5b" />
+                <path d="M40 70 L45 70 Q50 70 50 75 L50 165 L170 165" stroke="#1e2b5b" stroke-width="8" stroke-linecap="round"/>
+                <path d="M40 70 L35 70 Q30 70 30 65 L30 60" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+                <rect x="70" y="90" width="75" height="50" rx="4" fill="#d97706" />
+                <rect x="75" y="140" width="85" height="25" rx="4" fill="#b45309" />
+                <rect x="55" y="115" width="60" height="50" rx="4" fill="#b45309" />
+            </svg>
+        </div>
+
+        <div>
+            <p class="text-slate-600 font-medium text-sm leading-relaxed">
+                House Shifting<br>Made Easy
+            </p>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        
+        // Aapka Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        // Background initialization
+        const app = initializeApp(firebaseConfig);
+
+        // 3 seconds baad Login screen par redirect
+        setTimeout(() => {
+            window.location.href = "login.html";
+        }, 3000);
+    </script>
+</body>
+</html>

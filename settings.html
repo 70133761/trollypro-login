@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Settings - TrollyPro</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #ffffff; font-family: 'Plus Jakarta Sans', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .section-header { padding: 18px 20px 8px; font-size: 11px; font-weight: 800; color: #6366f1; text-transform: uppercase; letter-spacing: 0.12em; background: #f8fafc; border-top: 1px solid #f1f5f9; }
+        .item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid #f8fafc; cursor: pointer; transition: 0.2s; }
+        .item:active { background: #f1f5f9; }
+        .item-label { font-size: 15px; font-weight: 500; color: #1e293b; }
+        .item-val { font-size: 13px; color: #94a3b8; }
+        
+        /* Verification Msg */
+        #inlineMsg { display: none; margin: 10px 20px; padding: 12px; border-radius: 14px; font-size: 12px; font-weight: 600; text-align: center; animation: fadeIn 0.3s; }
+        .msg-error { background: #fee2e2; color: #dc2626; }
+        .msg-success { background: #dcfce7; color: #16a34a; }
+
+        /* OTP Modal */
+        #otpOverlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); backdrop-filter: blur(4px); z-index: 1000; align-items: center; justify-content: center; padding: 20px; }
+        .otp-card { background: white; width: 100%; max-width: 340px; border-radius: 32px; padding: 30px; text-align: center; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        
+        /* Faded Footer */
+        .faded-footer { padding: 40px 0 60px; text-align: center; pointer-events: none; }
+        .faded-text { font-size: 10px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.4em; opacity: 0.6; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <div class="sticky top-0 bg-white/90 backdrop-blur-md z-50 border-b p-5 flex items-center justify-between">
+        <div class="flex items-center gap-4">
+            <button onclick="window.history.back()"><i class="fa-solid fa-chevron-left text-slate-800"></i></button>
+            <h1 class="text-xl font-black tracking-tight">Settings</h1>
+        </div>
+        <div id="recaptcha-container"></div>
+    </div>
+
+    <div id="inlineMsg"></div>
+
+    <div class="p-6 flex items-center gap-5">
+        <div class="relative">
+            <img id="u_img" src="https://ui-avatars.com/api/?name=User" class="w-16 h-16 rounded-[22px] object-cover border-2 border-slate-50 shadow-sm">
+            <div class="absolute -bottom-1 -right-1 bg-indigo-600 w-6 h-6 rounded-full border-4 border-white flex items-center justify-center">
+                <i class="fa-solid fa-camera text-[8px] text-white"></i>
+            </div>
+        </div>
+        <div>
+            <h2 id="u_name" class="font-black text-slate-800 text-lg leading-tight">Loading...</h2>
+            <p id="u_email" class="text-xs text-slate-400 font-medium">syncing profile...</p>
+        </div>
+    </div>
+
+    <div class="section-header">Profile & Account</div>
+    <div class="item" onclick="startPhoneVerification()">
+        <div><p class="item-label">Mobile Number</p><p class="text-[10px] text-slate-400">Security & verification</p></div>
+        <span id="u_phone" class="item-val font-bold">Verify Now</span>
+    </div>
+    <div class="item">
+        <p class="item-label">Security Information</p>
+        <i class="fa-solid fa-angle-right text-slate-300 text-xs"></i>
+    </div>
+    <div class="item">
+        <p class="item-label">Change Password</p>
+        <i class="fa-solid fa-angle-right text-slate-300 text-xs"></i>
+    </div>
+
+    <div class="section-header">Privacy</div>
+    <div class="item"><p class="item-label">Blocked Drivers</p><span class="item-val">None</span></div>
+    <div class="item">
+        <p class="item-label">Public Account</p>
+        <input type="checkbox" checked class="w-5 h-5 accent-indigo-600 rounded-lg">
+    </div>
+
+    <div class="section-header">Chats & Notifications</div>
+    <div class="item"><p class="item-label">Theme & Wallpaper</p></div>
+    <div class="item">
+        <div><p class="item-label">High Priority Notification</p><p class="text-[10px] text-slate-400">Previews at top of screen</p></div>
+        <input type="checkbox" checked class="w-4 h-4 accent-indigo-600">
+    </div>
+    <div class="item"><p class="item-label">Call Tones & Vibrate</p></div>
+    <div class="item"><p class="item-label">App Icon Badge</p><input type="checkbox" checked class="w-4 h-4"></div>
+
+    <div class="section-header">App Preferences</div>
+    <div class="item"><p class="item-label">Manage Storage</p><span class="item-val">24.5 MB</span></div>
+    <div class="item"><p class="item-label">Media Upload Quality</p><span class="item-val">Auto</span></div>
+    <div class="item"><p class="item-label">App Language</p><span class="item-val">English (PK)</span></div>
+    <div class="item"><p class="item-label">Accessibility</p><span class="text-[10px] text-slate-400">Increase Contrast</span></div>
+
+    <div class="section-header">Support</div>
+    <div class="item"><p class="item-label">Help Center</p></div>
+    <div class="item"><p class="item-label">Terms & Privacy Policy</p></div>
+    <div class="item"><p class="item-label">App Info</p><span class="item-val">v4.0.1</span></div>
+
+    <div class="p-8 space-y-3">
+        <button onclick="logout()" class="w-full py-4 bg-slate-50 text-red-500 font-black text-xs uppercase tracking-widest rounded-2xl active:scale-95 transition-all">Logout </button>
+    </div>
+
+    <div class="faded-footer">
+        <p class="faded-text">Made in Pakistan</p>
+    </div>
+
+    <div id="otpOverlay">
+        <div class="otp-card">
+            <div class="w-12 h-12 bg-indigo-50 text-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <i class="fa-solid fa-comment-sms"></i>
+            </div>
+            <h3 class="font-black text-slate-800 text-lg mb-1">Enter Code</h3>
+            <p class="text-[11px] text-slate-400 mb-6">Enter 6-digit code for verification</p>
+            <input id="otpInput" type="number" placeholder="000000" class="w-full text-center text-2xl font-black tracking-[8px] p-4 bg-slate-50 rounded-2xl border-none outline-none focus:ring-2 focus:ring-indigo-500 mb-6">
+            <button id="verifyBtn" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-black text-sm shadow-lg shadow-indigo-100">VERIFY & SAVE</button>
+            <button onclick="closeOTP()" class="mt-4 text-[10px] font-black text-slate-300 uppercase tracking-widest">Close</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, onAuthStateChanged, RecaptchaVerifier, signInWithPhoneNumber, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let confirmationResult = null;
+
+        // 1. Sync Profile from Signup/Login
+        onAuthStateChanged(auth, async (user) => {
+            if (user) {
+                document.getElementById('u_name').innerText = user.displayName || "Trolly User";
+                document.getElementById('u_email').innerText = user.email;
+                document.getElementById('u_img').src = user.photoURL || `https://ui-avatars.com/api/?name=${user.email}&background=6366f1&color=fff`;
+                
+                // Fetch Phone from Firestore
+                const docSnap = await getDoc(doc(db, "users", user.uid));
+                if (docSnap.exists() && docSnap.data().phoneNumber) {
+                    document.getElementById('u_phone').innerText = docSnap.data().phoneNumber;
+                    document.getElementById('u_phone').className = "item-val font-bold text-emerald-500";
+                }
+            } else {
+                window.location.href = 'login.html';
+            }
+        });
+
+        // 2. OTP Verification (Pakistan Method)
+        window.startPhoneVerification = async () => {
+            const phoneNumber = prompt("Enter Pakistani Number (+923001234567):");
+            if (!phoneNumber || !phoneNumber.startsWith('+92')) {
+                showMsg("Use +92 format only", "error");
+                return;
+            }
+
+            try {
+                const verifier = new RecaptchaVerifier(auth, 'recaptcha-container', { size: 'invisible' });
+                confirmationResult = await signInWithPhoneNumber(auth, phoneNumber, verifier);
+                document.getElementById('otpOverlay').style.display = 'flex';
+                showMsg("Code sent to " + phoneNumber, "success");
+            } catch (error) {
+                showMsg("Failed to send SMS", "error");
+            }
+        };
+
+        document.getElementById('verifyBtn').onclick = async () => {
+            const code = document.getElementById('otpInput').value;
+            try {
+                const result = await confirmationResult.confirm(code);
+                await updateDoc(doc(db, "users", auth.currentUser.uid), { phoneNumber: result.user.phoneNumber });
+                document.getElementById('u_phone').innerText = result.user.phoneNumber;
+                document.getElementById('u_phone').className = "item-val font-bold text-emerald-500";
+                closeOTP();
+                showMsg("Verified successfully!", "success");
+            } catch (err) {
+                showMsg("Wrong Code!", "error");
+            }
+        };
+
+        function showMsg(t, type) {
+            const m = document.getElementById('inlineMsg');
+            m.innerText = t;
+            m.className = type === 'error' ? 'msg-error' : 'msg-success';
+            m.style.display = 'block';
+            setTimeout(() => m.style.display = 'none', 3000);
+        }
+
+        window.closeOTP = () => document.getElementById('otpOverlay').style.display = 'none';
+        window.logout = () => signOut(auth).then(() => window.location.href = 'login.html');
+    </script>
+</body>
+</html>

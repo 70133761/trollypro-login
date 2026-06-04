@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrollyPro - Login</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #1a2238; font-family: 'Inter', sans-serif; overflow-x: hidden; }
+        .glass-input { background-color: #f0f4ff; border: 1px solid transparent; transition: all 0.3s ease; }
+        .glass-input:focus { background-color: #ffffff; border-color: #5b50e6; box-shadow: 0 0 0 4px rgba(91, 80, 230, 0.1); }
+        #google-popup { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 50; align-items: center; justify-content: center; }
+        .error-shake { animation: shake 0.5s ease-in-out; border-color: #ef4444 !important; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div id="google-popup">
+        <div class="bg-white p-10 rounded-xl text-center shadow-2xl">
+            <i class="fa-solid fa-circle-notch fa-spin text-3xl text-indigo-600 mb-4"></i>
+            <p class="font-bold text-slate-700" id="status-text">Connecting to Google...</p>
+        </div>
+    </div>
+
+    <div class="bg-white w-full max-w-[440px] p-10 rounded-[45px] shadow-2xl relative overflow-hidden">
+        <div class="flex flex-col items-center mb-10">
+            <div class="bg-indigo-50 p-4 rounded-3xl mb-4 shadow-sm">
+                <img src="https://cdn-icons-png.flaticon.com/512/2830/2830305.png" class="w-12 h-12" alt="TrollyPro Logo">
+            </div>
+            <h1 class="text-4xl font-black text-slate-800 tracking-tight italic">TrollyPro</h1>
+            <p class="text-slate-400 text-sm font-medium mt-1">Professional Logistics Solutions</p>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 mb-10">
+            <button id="googleBtn" class="flex items-center justify-center gap-2 border border-slate-100 py-3.5 rounded-2xl hover:bg-slate-50 transition-all font-bold text-slate-600 text-sm">
+                <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" class="w-5" alt="Google"> Google
+            </button>
+            <button class="flex items-center justify-center gap-2 border border-slate-100 py-3.5 rounded-2xl hover:bg-slate-50 transition-all font-bold text-slate-600 text-sm">
+                <i class="fa-brands fa-apple text-xl"></i> Apple ID
+            </button>
+        </div>
+
+        <form id="loginForm" autocomplete="off">
+            <div class="mb-6 text-left">
+                <label class="block text-slate-400 text-[10px] font-black mb-2 uppercase tracking-[0.15em] ml-1">Email Address</label>
+                <div class="relative">
+                    <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fa-solid fa-envelope"></i></span>
+                    <input type="email" id="loginEmail" placeholder="abcd@gmail.com" required class="glass-input w-full py-4 pl-14 pr-6 rounded-2xl outline-none text-slate-700 font-medium">
+                </div>
+            </div>
+
+            <div class="mb-8">
+                <div class="flex justify-between items-center mb-2">
+                    <label class="block text-slate-400 text-[10px] font-black uppercase tracking-[0.15em] ml-1">Password</label>
+                    <button type="button" class="text-[11px] font-bold text-indigo-600 hover:underline">Forgot?</button>
+                </div>
+                <div class="relative">
+                    <span class="absolute left-5 top-1/2 -translate-y-1/2 text-slate-400"><i class="fa-solid fa-lock"></i></span>
+                    <input type="password" id="passwordInput" placeholder="••••••••••••" required class="glass-input w-full py-4 pl-14 pr-14 rounded-2xl outline-none text-slate-700 font-medium">
+                    <button type="button" id="togglePass" class="absolute right-5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-indigo-600 transition-colors">
+                        <i id="eyeIcon" class="fa-solid fa-eye-slash"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-[#5b50e6] hover:bg-[#4a41c4] text-white font-bold py-5 rounded-2xl shadow-xl transition-all transform active:scale-95 text-lg flex items-center justify-center gap-2">
+                <span>Login</span>
+            </button>
+
+            <div class="mt-10 text-center space-y-6">
+                <p class="text-sm font-medium text-slate-500">
+                    Don't have an account? <a href="register.html" class="text-indigo-600 font-bold hover:underline">Register</a>
+                </p>
+                <button type="button" class="flex items-center justify-center gap-2 w-full text-slate-400 font-bold text-xs uppercase tracking-widest hover:text-slate-600">
+                    Continue as Guest <i class="fa-solid fa-arrow-right-long text-[10px]"></i>
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2",
+            measurementId: "G-6DR407FVM2"
+        };
+
+        // Initialize Firebase
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const provider = new GoogleAuthProvider();
+
+        // Redirect Function
+        const redirectToDashboard = () => {
+            window.location.href = "dashboard.html"; 
+        };
+
+        // --- Manual Login Logic ---
+        const loginForm = document.getElementById('loginForm');
+        const submitBtn = document.getElementById('submitBtn');
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const emailField = document.getElementById('loginEmail');
+            const passwordField = document.getElementById('passwordInput');
+            const email = emailField.value.trim();
+            const pass = passwordField.value;
+
+            // Reset UI
+            submitBtn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Checking...';
+            submitBtn.disabled = true;
+            emailField.classList.remove('error-shake');
+            passwordField.classList.remove('error-shake');
+
+            try {
+                const userCredential = await signInWithEmailAndPassword(auth, email, pass);
+                const user = userCredential.user;
+                
+                localStorage.setItem('currentUser', JSON.stringify({ email: user.email, uid: user.uid }));
+                redirectToDashboard();
+
+            } catch (error) {
+                submitBtn.innerHTML = 'Login';
+                submitBtn.disabled = false;
+                
+                let errorMsg = "Invalid Login Details!";
+                
+                if (error.code === 'auth/invalid-credential') {
+                    errorMsg = "Ghalat Email ya Password! Pehle Register karein.";
+                    emailField.classList.add('error-shake');
+                    passwordField.classList.add('error-shake');
+                } else if (error.code === 'auth/invalid-email') {
+                    errorMsg = "Email ka format sahi nahi hai.";
+                    emailField.classList.add('error-shake');
+                } else if (error.code === 'auth/user-not-found') {
+                    errorMsg = "Account nahi mila. Pehle signup karein.";
+                }
+
+                alert(errorMsg);
+            }
+        });
+
+        // --- Google Login Logic ---
+        const googleBtn = document.getElementById('googleBtn');
+        googleBtn.addEventListener('click', async () => {
+            const popup = document.getElementById('google-popup');
+            popup.style.display = 'flex';
+            
+            try {
+                const result = await signInWithPopup(auth, provider);
+                const user = result.user;
+                localStorage.setItem('currentUser', JSON.stringify({ fullName: user.displayName, email: user.email }));
+                document.getElementById('status-text').innerText = `Welcome ${user.displayName}!`;
+                setTimeout(() => { redirectToDashboard(); }, 1000);
+            } catch (error) {
+                popup.style.display = 'none';
+                alert("Google Sign-in Failed: " + error.message);
+            }
+        });
+
+        // --- Password Toggle ---
+        window.togglePassword = () => {
+            const passwordInput = document.getElementById('passwordInput');
+            const eyeIcon = document.getElementById('eyeIcon');
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.replace('fa-eye-slash', 'fa-eye');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.replace('fa-eye', 'fa-eye-slash');
+            }
+        };
+        document.getElementById('togglePass').onclick = window.togglePassword;
+    </script>
+</body>
+</html>

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrollyPro - Set Your Route</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f4f7ff; font-family: 'Inter', sans-serif; }
+        .route-input { background-color: #ffffff; border: 1px solid #e2e8f0; transition: all 0.2s; border-radius: 12px; }
+        .route-input:focus { border-color: #5b50e6; box-shadow: 0 0 0 4px rgba(91, 80, 230, 0.05); outline: none; }
+        .main-card { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.03); }
+        /* Loader style */
+        .loader { border: 3px solid #f3f3f3; border-top: 3px solid #5b50e6; border-radius: 50%; width: 20px; height: 20px; animation: spin 1s linear infinite; display: none; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="bg-white w-full max-w-[500px] p-8 md:p-12 rounded-[30px] main-card border border-slate-50">
+        
+        <div class="flex flex-col items-center mb-8">
+            <h1 class="text-3xl font-black text-slate-900 tracking-tight text-center">Set Your Route 📍</h1>
+            <p class="text-slate-400 text-sm mt-2 font-medium">Data will be saved to your profile</p>
+        </div>
+
+        <form id="routeForm" class="space-y-6">
+            <div class="relative">
+                <div class="flex items-center gap-2 mb-2 ml-1">
+                    <i class="fa-solid fa-location-dot text-emerald-500 text-sm"></i>
+                    <label class="text-slate-500 text-xs font-bold uppercase tracking-wider">Pickup Address</label>
+                </div>
+                <input type="text" id="pickup" placeholder="e.g. DHA Phase 5, Lahore" required class="route-input w-full py-4 px-5 text-slate-700 font-medium">
+            </div>
+
+            <div class="relative">
+                <div class="flex items-center gap-2 mb-2 ml-1">
+                    <i class="fa-solid fa-paper-plane text-red-500 text-sm"></i>
+                    <label class="text-slate-500 text-xs font-bold uppercase tracking-wider">Drop-off Address</label>
+                </div>
+                <input type="text" id="dropoff" placeholder="e.g. Gulberg III, Lahore" required class="route-input w-full py-4 px-5 text-slate-700 font-medium">
+            </div>
+
+            <div class="relative">
+                <div class="flex items-center gap-2 mb-2 ml-1">
+                    <i class="fa-solid fa-calendar-days text-slate-600 text-sm"></i>
+                    <label class="text-slate-500 text-xs font-bold uppercase tracking-wider">Move Date</label>
+                </div>
+                <input type="date" id="moveDate" required class="route-input w-full py-4 px-5 text-slate-700 font-medium">
+            </div>
+
+            <button type="submit" id="submitBtn" class="w-full bg-[#5b50e6] text-white font-bold py-5 rounded-2xl shadow-xl transition-all active:scale-[0.98] flex items-center justify-center gap-3 text-lg">
+                <span id="btnText">Continue to Vehicles</span>
+                <div id="btnLoader" class="loader"></div>
+            </button>
+        </form>
+
+        <button onclick="window.history.back()" class="w-full mt-6 text-slate-400 text-xs font-bold uppercase tracking-widest">
+            <i class="fa-solid fa-chevron-left mr-1"></i> Back
+        </button>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+
+        // Aapka Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        let currentUserId = null;
+
+        // Check if user is logged in
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUserId = user.uid;
+            } else {
+                console.log("No user logged in");
+                // Agar aap chahein to yahan login.html par redirect kar sakte hain
+            }
+        });
+
+        // Handle Form Submission
+        document.getElementById('routeForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const pickup = document.getElementById('pickup').value;
+            const dropoff = document.getElementById('dropoff').value;
+            const moveDate = document.getElementById('moveDate').value;
+            const btn = document.getElementById('submitBtn');
+            const btnText = document.getElementById('btnText');
+            const loader = document.getElementById('btnLoader');
+
+            // UI Loading State
+            btn.disabled = true;
+            btnText.innerText = "Saving Route...";
+            loader.style.display = "block";
+
+            try {
+                // 1. Save to Firebase Firestore (Real-time Backend)
+                // Hum 'bookings_temp' collection mein save kar rahe hain jab tak booking confirm nahi hoti
+                const docRef = await addDoc(collection(db, "temp_routes"), {
+                    userId: currentUserId || "guest",
+                    pickup: pickup,
+                    dropoff: dropoff,
+                    moveDate: moveDate,
+                    status: "route_selected",
+                    createdAt: serverTimestamp()
+                });
+
+                console.log("Route saved with ID: ", docRef.id);
+
+                // 2. Save to LocalStorage (Next page ke liye)
+                localStorage.setItem('temp_route_id', docRef.id);
+                localStorage.setItem('temp_pickup', pickup);
+                localStorage.setItem('temp_dropoff', dropoff);
+                localStorage.setItem('temp_date', moveDate);
+
+                // Redirect to next page
+                window.location.href = 'vehicle_selection.html';
+
+            } catch (error) {
+                console.error("Error saving route: ", error);
+                alert("Something went wrong. Please try again.");
+                btn.disabled = false;
+                btnText.innerText = "Continue to Vehicles";
+                loader.style.display = "none";
+            }
+        });
+
+        // Set min date
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('moveDate').setAttribute('min', today);
+    </script>
+</body>
+</html>

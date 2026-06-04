@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TrollyPro - Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            height: 100vh;
+            overflow: hidden; 
+        }
+        .main-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .scrollable-content {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding-bottom: 100px; /* Space for bottom nav */
+            scrollbar-width: none; /* Firefox */
+        }
+        .scrollable-content::-webkit-scrollbar { display: none; } /* Chrome/Safari */
+
+        /* Glassmorphism Cards */
+        .app-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .app-card:active { transform: scale(0.96); }
+
+        /* Notification Panel Side Slide */
+        #notifPanel {
+            transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateX(100%);
+        }
+        #notifPanel.open { transform: translateX(0); }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div id="notifOverlay" onclick="toggleNotifications()" class="fixed inset-0 bg-slate-900/20 backdrop-blur-sm z-[90] hidden transition-opacity duration-300 opacity-0"></div>
+
+    <div id="notifPanel" class="fixed inset-y-0 right-0 w-full max-w-[320px] bg-white/95 backdrop-blur-xl shadow-2xl z-[100] border-l border-slate-100">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-xl font-black text-slate-800">Notifications</h3>
+                <button onclick="toggleNotifications()" class="text-slate-400 hover:text-red-500 transition-colors">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div class="bg-indigo-50/50 p-4 rounded-2xl border border-indigo-100">
+                    <div class="flex gap-3">
+                        <div class="bg-indigo-600 w-8 h-8 rounded-lg flex items-center justify-center text-white text-xs shrink-0">
+                            <i class="fa-solid fa-check"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-slate-800">Welcome to TrollyPro!</p>
+                            <p class="text-[10px] text-slate-500 mt-1">Start your logistics journey with 30% off.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button class="w-full mt-6 py-3 text-xs font-bold text-indigo-600 bg-indigo-50 rounded-xl">Mark all as read</button>
+        </div>
+    </div>
+
+    <div class="main-container max-w-5xl mx-auto px-5 pt-6">
+        
+        <header class="flex justify-between items-center mb-6">
+            <div class="flex items-center gap-3">
+                <div class="bg-indigo-600 p-2.5 rounded-2xl shadow-lg">
+                    <i class="fa-solid fa-truck-fast text-white text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-extrabold text-slate-800 leading-none">TrollyPro</h1>
+                    <span class="text-[10px] text-indigo-600 font-bold uppercase tracking-widest">Premium Panel</span>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <button onclick="toggleNotifications()" class="relative bg-white w-10 h-10 rounded-full shadow-sm flex items-center justify-center text-slate-500 hover:text-indigo-600">
+                    <i class="fa-solid fa-bell text-lg"></i>
+                    <span id="notifDot" class="absolute top-2.5 right-2.5 w-2.5 h-2.5 bg-red-500 border-2 border-white rounded-full"></span>
+                </button>
+                <div id="userInitials" class="w-10 h-10 rounded-full bg-indigo-100 border-2 border-white shadow-sm flex items-center justify-center text-indigo-600 font-bold">
+                    AR
+                </div>
+            </div>
+        </header>
+
+        <div class="scrollable-content">
+            <div class="mb-6">
+                <h2 class="text-2xl font-extrabold text-slate-800">Hello, <span id="displayUserName">Arshi</span>! 👋</h2>
+                <p class="text-slate-500 text-sm">Where do you want to move today?</p>
+            </div>
+
+            <div id="firstBookingBanner" class="hidden mb-8 bg-indigo-600 rounded-[35px] p-6 text-white relative overflow-hidden shadow-xl shadow-indigo-100">
+                <div class="relative z-10 max-w-[70%]">
+                    <h2 class="text-2xl font-black mb-1">30% DISCOUNT</h2>
+                    <p class="text-indigo-100 text-xs mb-4 leading-tight">Claim your first delivery discount now!</p>
+                    <button onclick="location.href='route_selection.html'" class="bg-white text-indigo-600 px-6 py-2.5 rounded-xl font-bold text-xs active:scale-95 transition-all">Book Now</button>
+                </div>
+                <i class="fa-solid fa-gift absolute right-[-15px] bottom-[-15px] text-[110px] opacity-20 rotate-12"></i>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-3 gap-4">
+                <div onclick="location.href='route_selection.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-indigo-50 w-11 h-11 rounded-2xl flex items-center justify-center text-indigo-600 shadow-sm"><i class="fa-solid fa-plus text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">New Booking</h3><p class="text-[10px] text-slate-400 mt-1">Book a vehicle</p></div>
+                </div>
+
+                <div onclick="location.href='active_orders.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-blue-50 w-11 h-11 rounded-2xl flex items-center justify-center text-blue-600 shadow-sm"><i class="fa-solid fa-box text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">Active Orders</h3><p class="text-[10px] text-slate-400 mt-1">In progress</p></div>
+                </div>
+
+                <div onclick="location.href='live_tracking.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-emerald-50 w-11 h-11 rounded-2xl flex items-center justify-center text-emerald-600 shadow-sm"><i class="fa-solid fa-location-dot text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">Live Tracking</h3><p class="text-[10px] text-slate-400 mt-1">Real-time GPS</p></div>
+                </div>
+
+                <div onclick="location.href='history.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-orange-50 w-11 h-11 rounded-2xl flex items-center justify-center text-orange-600 shadow-sm"><i class="fa-solid fa-clock-rotate-left text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">History</h3><p class="text-[10px] text-slate-400 mt-1">Past records</p></div>
+                </div>
+
+                <div onclick="location.href='support.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-purple-50 w-11 h-11 rounded-2xl flex items-center justify-center text-purple-600 shadow-sm"><i class="fa-solid fa-headset text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">Support</h3><p class="text-[10px] text-slate-400 mt-1">Get help 24/7</p></div>
+                </div>
+
+                <div onclick="location.href='settings.html'" class="app-card p-5 rounded-[30px] flex flex-col justify-between cursor-pointer min-h-[130px]">
+                    <div class="bg-slate-100 w-11 h-11 rounded-2xl flex items-center justify-center text-slate-600 shadow-sm"><i class="fa-solid fa-gear text-lg"></i></div>
+                    <div><h3 class="font-bold text-slate-800 text-sm leading-none">Settings</h3><p class="text-[10px] text-slate-400 mt-1">App settings</p></div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white/80 backdrop-blur-xl border-t border-slate-100 px-10 py-5 flex justify-between items-center z-[80]">
+        <button class="text-indigo-600 flex flex-col items-center gap-1.5"><i class="fa-solid fa-house-chimney text-xl"></i><span class="text-[9px] font-black uppercase">Home</span></button>
+        <button onclick="location.href='active_orders.html'" class="text-slate-400 flex flex-col items-center gap-1.5"><i class="fa-solid fa-layer-group text-xl"></i><span class="text-[9px] font-black uppercase">Orders</span></button>
+        <button onclick="location.href='settings.html'" class="text-slate-400 flex flex-col items-center gap-1.5"><i class="fa-solid fa-user-circle text-xl"></i><span class="text-[9px] font-black uppercase">Profile</span></button>
+    </nav>
+
+    <script>
+        // 1. Notification Toggle Logic
+        function toggleNotifications() {
+            const panel = document.getElementById('notifPanel');
+            const overlay = document.getElementById('notifOverlay');
+            const dot = document.getElementById('notifDot');
+
+            if (panel.classList.contains('open')) {
+                panel.classList.remove('open');
+                overlay.style.opacity = '0';
+                setTimeout(() => overlay.classList.add('hidden'), 300);
+            } else {
+                panel.classList.add('open');
+                overlay.classList.remove('hidden');
+                setTimeout(() => overlay.style.opacity = '1', 10);
+                dot.style.display = 'none'; // Dot hides when user checks
+            }
+        }
+
+        // 2. Load Real User Data
+        document.addEventListener('DOMContentLoaded', () => {
+            const userData = JSON.parse(localStorage.getItem('currentUser'));
+            if(userData) {
+                document.getElementById('displayUserName').innerText = userData.fullName || "User";
+                document.getElementById('userInitials').innerText = (userData.fullName || "U").substring(0,2).toUpperCase();
+            }
+
+            // Banner visibility logic
+            if(!localStorage.getItem('hasCompletedBooking')) {
+                document.getElementById('firstBookingBanner').classList.remove('hidden');
+            }
+        });
+    </script>
+</body>
+</html>

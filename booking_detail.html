@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trolley Pro - Booking Details</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .detail-card { border-radius: 2.5rem; }
+    </style>
+</head>
+<body class="pb-10">
+
+    <header class="bg-white p-6 flex items-center gap-4 shadow-sm sticky top-0 z-50">
+        <button onclick="window.location.href='driver_booking.html'" class="text-slate-800"><i class="fa-solid fa-arrow-left"></i></button>
+        <h1 class="text-lg font-black text-slate-800">Booking Details</h1>
+    </header>
+
+    <main class="p-6">
+        <div id="detailContent" class="space-y-6">
+            <div id="loader" class="text-center py-20 text-slate-300">
+                <i class="fa-solid fa-spinner animate-spin text-3xl mb-4"></i>
+                <p class="text-[10px] font-black uppercase">Fetching Real Data...</p>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // URL se ID nikalne ka tareeqa
+        const params = new URLSearchParams(window.location.search);
+        const bookingId = params.get('id');
+
+        if (!bookingId) {
+            document.getElementById('detailContent').innerHTML = `<p class="text-center text-red-500 font-bold">Error: No Booking ID found!</p>`;
+        } else {
+            // Real-time listener
+            onSnapshot(doc(db, "bookings", bookingId), (snap) => {
+                const container = document.getElementById('detailContent');
+                
+                if (snap.exists()) {
+                    const data = snap.data();
+                    container.innerHTML = `
+                        <div class="text-center">
+                            <span class="px-6 py-2 rounded-full text-[10px] font-black uppercase tracking-widest ${data.status === 'completed' ? 'bg-green-100 text-green-600' : 'bg-indigo-100 text-indigo-600'}">
+                                ${data.status}
+                            </span>
+                        </div>
+
+                        <div class="bg-white p-8 detail-card shadow-xl shadow-slate-100 space-y-8">
+                            <div class="flex justify-between items-center border-b border-slate-50 pb-6">
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-300 uppercase tracking-widest">Customer</p>
+                                    <h3 class="text-xl font-black text-slate-800">${data.customer_name || 'Guest'}</h3>
+                                </div>
+                                <p class="text-2xl font-black text-[#1e2b5b]">Rs. ${data.fare}</p>
+                            </div>
+
+                            <div class="space-y-6">
+                                <div class="flex gap-4">
+                                    <i class="fa-solid fa-circle text-indigo-600 text-[8px] mt-2"></i>
+                                    <div>
+                                        <p class="text-[9px] font-black text-slate-300 uppercase">Pickup</p>
+                                        <p class="text-xs font-bold text-slate-700">${data.pickup}</p>
+                                    </div>
+                                </div>
+                                <div class="flex gap-4">
+                                    <i class="fa-solid fa-location-dot text-red-500 text-[8px] mt-2"></i>
+                                    <div>
+                                        <p class="text-[9px] font-black text-slate-300 uppercase">Dropoff</p>
+                                        <p class="text-xs font-bold text-slate-700">${data.dropoff}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="pt-6 border-t border-slate-50 grid grid-cols-2 gap-4">
+                                <div>
+                                    <p class="text-[9px] font-black text-slate-300 uppercase">Vehicle</p>
+                                    <p class="text-[11px] font-bold text-slate-700">${data.vehicle_type}</p>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-[9px] font-black text-slate-300 uppercase">Status</p>
+                                    <p class="text-[11px] font-bold text-slate-700 capitalize">${data.status}</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        ${data.status === 'pending' ? `
+                            <button onclick="window.location.href='driver_active_trip.html?id=${snap.id}'" class="w-full bg-[#1e2b5b] text-white p-5 rounded-2xl font-black text-sm shadow-xl">
+                                PROCEED TO TRIP
+                            </button>
+                        ` : ''}
+                    `;
+                } else {
+                    container.innerHTML = `<p class="text-center text-red-500 font-bold">Booking not found in Database!</p>`;
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TrollyPro - Fleet Selection</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background-color: #f1f5f9; font-family: 'Inter', sans-serif; }
+        .fleet-card { transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+        .fleet-card:hover { transform: translateY(-5px); }
+        .img-transition { transition: opacity 0.3s ease-in-out; }
+    </style>
+</head>
+<body class="p-4">
+
+    <div class="max-w-md mx-auto">
+        <header class="mb-8 flex justify-between items-center bg-white p-4 rounded-2xl shadow-sm">
+            <div>
+                <h1 class="text-xl font-black text-indigo-900 italic">TROLLY PRO</h1>
+                <p class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">Select Fleet Condition</p>
+            </div>
+            <div class="flex items-center gap-2 bg-green-50 px-3 py-1 rounded-full">
+                <span class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
+                <span class="text-[10px] font-bold text-green-700">LIVE DRIVERS</span>
+            </div>
+        </header>
+
+        <div id="driverList" class="space-y-6"></div>
+
+        <div id="noDriver" class="hidden text-center py-20">
+            <i class="fa-solid fa-truck-dot text-slate-200 text-7xl mb-4"></i>
+            <h2 class="text-slate-600 font-bold">No Fleet Found Nearby</h2>
+            <button onclick="location.reload()" class="mt-4 text-indigo-600 font-bold text-sm underline">Refresh Radar</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // --- Distance Logic ---
+        function getDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371;
+            const dLat = (lat2 - lat1) * Math.PI / 180;
+            const dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon/2) * Math.sin(dLon/2);
+            return R * (2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)));
+        }
+
+        // --- Image Swapping Function ---
+        window.changeFleetImg = function(docId) {
+            const select = document.getElementById(`select-${docId}`);
+            const imgTag = document.getElementById(`img-${docId}`);
+            const selectedOption = select.options[select.selectedIndex];
+            const newSrc = selectedOption.getAttribute('data-img');
+            
+            imgTag.style.opacity = '0.5';
+            setTimeout(() => {
+                imgTag.src = newSrc;
+                imgTag.style.opacity = '1';
+            }, 200);
+        };
+
+        function createDriverCard(name, vehicles, dist, rating, fare, driverImg, id) {
+            let vehicleOptions = "";
+            let defaultImg = "https://img.freepik.com/free-vector/delivery-truck-isolated-white-background-vector_1017-26126.jpg";
+
+            if (Array.isArray(vehicles) && vehicles.length > 0) {
+                defaultImg = vehicles[0].img || defaultImg;
+                vehicleOptions = vehicles.map(v => 
+                    `<option value="${v.name}" data-img="${v.img}">${v.name}</option>`
+                ).join('');
+            }
+
+            return `
+                <div class="fleet-card bg-white rounded-[2.5rem] shadow-xl shadow-slate-200/50 overflow-hidden border border-white">
+                    <div class="relative h-48 bg-slate-50">
+                        <img id="img-${id}" src="${defaultImg}" class="w-full h-full object-cover img-transition">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent"></div>
+                        <div class="absolute bottom-4 left-4 flex items-center gap-3">
+                            <img src="${driverImg}" class="w-10 h-10 rounded-full border-2 border-white shadow-md">
+                            <div>
+                                <p class="text-white font-bold text-sm leading-none">${name}</p>
+                                <p class="text-white/80 text-[10px] mt-1"><i class="fa-solid fa-star text-amber-400"></i> ${rating || '4.9'}</p>
+                            </div>
+                        </div>
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur px-3 py-1 rounded-full text-[10px] font-black text-indigo-600">
+                            ${dist} KM
+                        </div>
+                    </div>
+
+                    <div class="p-6">
+                        <label class="text-[9px] font-black text-slate-400 uppercase tracking-widest block mb-2">Available Fleet Options:</label>
+                        <select id="select-${id}" onchange="changeFleetImg('${id}')" class="w-full bg-slate-50 border-2 border-slate-100 rounded-2xl p-4 text-xs font-bold text-slate-700 outline-none focus:border-indigo-500 transition-all appearance-none cursor-pointer">
+                            ${vehicleOptions}
+                        </select>
+                        
+                        <div class="mt-6 flex items-center justify-between">
+                            <div>
+                                <p class="text-[9px] text-slate-400 font-bold uppercase">Estimated Fare</p>
+                                <p class="text-xl font-black text-slate-800">${fare}</p>
+                            </div>
+                            <button onclick="confirmBooking('${id}', '${name}')" class="bg-indigo-600 text-white px-8 py-4 rounded-2xl font-black text-xs shadow-lg shadow-indigo-200 hover:bg-indigo-700 active:scale-95 transition-all">
+                                SELECT VEHICLE
+                            </button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        async function fetchDrivers() {
+            const bookingData = JSON.parse(localStorage.getItem('final_booking'));
+            if (!bookingData) return;
+
+            const listDiv = document.getElementById('driverList');
+            try {
+                // Get User Location
+                const geo = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(bookingData.pickup)}`);
+                const geoData = await geo.json();
+                
+                if (geoData.length > 0) {
+                    const uLat = parseFloat(geoData[0].lat);
+                    const uLon = parseFloat(geoData[0].lon);
+
+                    const q = query(collection(db, "drivers"), where("status", "==", "online"));
+                    const snap = await getDocs(q);
+
+                    let found = false;
+                    listDiv.innerHTML = "";
+
+                    snap.forEach(doc => {
+                        const d = doc.data();
+                        const distance = getDistance(uLat, uLon, d.lat, d.lng);
+                        
+                        if (distance <= 15) {
+                            found = true;
+                            listDiv.innerHTML += createDriverCard(
+                                d.name, d.vehicles, distance.toFixed(1), d.rating, bookingData.fare, 
+                                d.image || 'https://i.pravatar.cc/150', doc.id
+                            );
+                        }
+                    });
+
+                    if(!found) document.getElementById('noDriver').classList.remove('hidden');
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        window.confirmBooking = function(id, name) {
+            const select = document.getElementById(`select-${id}`);
+            const data = JSON.parse(localStorage.getItem('final_booking'));
+            data.driverName = name;
+            data.selectedVehicle = select.value;
+            data.vehicleImg = select.options[select.selectedIndex].getAttribute('data-img');
+            
+            localStorage.setItem('final_booking', JSON.stringify(data));
+            window.location.href = "tracking.html";
+        };
+
+        window.onload = fetchDrivers;
+    </script>
+</body>
+</html>

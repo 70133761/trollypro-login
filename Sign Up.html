@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trolley Pro - Sign Up</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #ffffff; }
+        .input-field { background-color: #f8fafc; border: 1px solid #e2e8f0; transition: all 0.3s; }
+        .input-field:focus { border-color: #4f46e5; background-color: #ffffff; outline: none; }
+    </style>
+</head>
+<body class="h-screen flex flex-col items-center justify-center p-8">
+
+    <div class="w-full max-w-sm text-center">
+        <h2 class="text-2xl font-extrabold text-slate-800 mb-2">Create Account</h2>
+        <p class="text-slate-400 text-xs font-medium mb-10">Fill in your details to get started</p>
+
+        <div class="space-y-4">
+            <div class="text-left">
+                <input type="text" id="userName" placeholder="Full Name" 
+                    class="input-field w-full p-4 rounded-2xl text-sm font-medium">
+            </div>
+
+            <div class="text-left">
+                <input type="email" id="email" placeholder="Email Address" 
+                    class="input-field w-full p-4 rounded-2xl text-sm font-medium">
+            </div>
+
+            <div class="relative text-left">
+                <input type="password" id="password" placeholder="Password" 
+                    class="input-field w-full p-4 rounded-2xl text-sm font-medium">
+            </div>
+
+            <button id="signUpBtn" class="w-full bg-[#1e2b5b] text-white p-4 rounded-2xl font-bold text-sm shadow-xl shadow-indigo-100 hover:bg-indigo-900 transition-all mt-4">
+                Sign Up
+            </button>
+        </div>
+
+        <div class="mt-10">
+            <p class="text-slate-400 text-[10px] font-bold uppercase tracking-widest mb-6">Or sign up with</p>
+            <div class="flex justify-center gap-6">
+                <button class="w-12 h-12 border border-slate-100 rounded-full flex items-center justify-center text-slate-600 shadow-sm hover:bg-slate-50">
+                    <i class="fa-brands fa-facebook-f text-lg text-[#1877F2]"></i>
+                </button>
+                <button class="w-12 h-12 border border-slate-100 rounded-full flex items-center justify-center text-slate-600 shadow-sm hover:bg-slate-50">
+                    <i class="fa-brands fa-google text-lg text-[#DB4437]"></i>
+                </button>
+            </div>
+        </div>
+
+        <p class="mt-12 text-slate-500 text-xs font-medium">
+            Already have an account? 
+            <a href="login.html" class="text-indigo-600 font-bold ml-1">Login</a>
+        </p>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Your Firebase Config
+        const firebaseConfig = {
+            apiKey: "AIzaSyAOpRRWoiKG_QDyWWTo53T_hlePKh-IMh8",
+            authDomain: "trolleypr0.firebaseapp.com",
+            projectId: "trolleypr0",
+            storageBucket: "trolleypr0.firebasestorage.app",
+            messagingSenderId: "877633474295",
+            appId: "1:877633474295:web:2d4e0f12b0ea904a040df2"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Sign Up Logic
+        document.getElementById('signUpBtn').onclick = async () => {
+            const name = document.getElementById('userName').value;
+            const email = document.getElementById('email').value;
+            const pass = document.getElementById('password').value;
+
+            if(!name || !email || !pass) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            try {
+                // 1. Create User in Firebase Auth
+                const userCredential = await createUserWithEmailAndPassword(auth, email, pass);
+                const user = userCredential.user;
+
+                // 2. Save Additional Info in Firestore (users collection)
+                await setDoc(doc(db, "users", user.uid), {
+                    name: name,
+                    email: email,
+                    role: "customer", // Default role
+                    createdAt: new Date().toISOString()
+                });
+
+                alert("Account created successfully!");
+                window.location.href = "home.html";
+            } catch (error) {
+                console.error(error);
+                alert("Error: " + error.message);
+            }
+        };
+    </script>
+</body>
+</html>
